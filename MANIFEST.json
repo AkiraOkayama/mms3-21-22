@@ -1,7 +1,7 @@
 {
   "name": "mms3_21_22",
-  "generated_utc": "2026-12-19T00:29:14+00:00",
-  "source_commit": "29680a8c1b2acb0fbdc85ae19d7edc06b43ca28f",
+  "generated_utc": "2026-12-19T02:37:02+00:00",
+  "source_commit": "4a4f4817ce4967afb3fccc6a8aedc7c95a047641",
   "source_note": "Every file under FairDivision/ is byte-identical (up to line endings) to lean/FairDivision/ at the source commit. FairDivision/Alpha3/{Basic,MMS,Merge,FNShort,FNEnd}.lean are also identical to mms3-11-12 v1.0.0.",
   "source_lean_files_dirty": [],
   "lean_toolchain": "leanprover/lean4:v4.36.0",
@@ -76,8 +76,8 @@
     },
     {
       "path": ".zenodo.json",
-      "sha256": "c7e44fccacbdc98cb7f8972d25f5133e61fa0849e018dd2acc9f75da7a1050a0",
-      "bytes": 2255
+      "sha256": "47b6097949ad60856e10d00bfcd6bd3e229aa6be5848e7ca0148cca64a1cef8d",
+      "bytes": 2248
     },
     {
       "path": "Audit.lean",

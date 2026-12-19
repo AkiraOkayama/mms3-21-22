@@ -31,7 +31,7 @@
     },
     {
       "identifier": "10.5281/zenodo.25362726",
-      "relation": "isContinuationOf",
+      "relation": "continues",
       "scheme": "doi"
     },
     {
