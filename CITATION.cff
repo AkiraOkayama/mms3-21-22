@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below (and Zhao, arXiv:2612.20956, for the 21/22 value)."
+title: "A readable proof of the 21/22 maximin share guarantee for three agents, formalised end to end in Lean 4"
+version: "1.0.0"
+date-released: "2026-12-19"
+license: "Apache-2.0"
+type: software
+repository-code: "https://github.com/AkiraOkayama/mms3-21-22"
+abstract: "Lean 4 + Mathlib formalisation, with a short note, of a readable proof that every three-agent instance with additive valuations over indivisible goods has a 21/22-MMS allocation. The value 21/22 is due to LoopGT (Zhao, arXiv:2612.20956). Every step, including one finite numerical lemma, is proved by hand, and the Lean formalisation follows the hand proofs. Status: AI cross-reviewed (two independent reviews), not yet human-checked. The note also shows that the argument stops exactly at 21/22. No new bound is claimed."
+authors:
+  - family-names: "Okayama"
+    given-names: "Akira"
+    orcid: "https://orcid.org/0009-0006-4803-5925"
+    affiliation: "University of Tokyo"
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - fair division
+  - maximin share
+references:
+  - type: article
+    title: "LoopGT: A Discovery Loop for Game Theory Research"
+    authors:
+      - family-names: "Zhao"
+        given-names: "Chi"
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2612.20956v1"
+  - type: article
+    title: "Improved maximin fair allocation of indivisible items to three agents"
+    authors:
+      - family-names: "Feige"
+        given-names: "Uriel"
+      - family-names: "Norkin"
+        given-names: "Alexey"
+    year: 2022
+    identifiers:
+      - type: other
+        value: "arXiv:2205.05363v1"
+  - type: software
+    title: "A hand-verifiable proof of the Feige-Norkin MILP9G bound, formalised end to end in Lean 4"
+    authors:
+      - family-names: "Okayama"
+        given-names: "Akira"
+    version: "1.0.0"
+    year: 2026
+    doi: "10.5281/zenodo.25362726"

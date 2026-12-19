@@ -1,0 +1,173 @@
+{
+  "name": "mms3_21_22",
+  "generated_utc": "2026-12-19T00:29:14+00:00",
+  "source_commit": "29680a8c1b2acb0fbdc85ae19d7edc06b43ca28f",
+  "source_note": "Every file under FairDivision/ is byte-identical (up to line endings) to lean/FairDivision/ at the source commit. FairDivision/Alpha3/{Basic,MMS,Merge,FNShort,FNEnd}.lean are also identical to mms3-11-12 v1.0.0.",
+  "source_lean_files_dirty": [],
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "mathlib": {
+    "inputRev": "v4.36.0",
+    "rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+  },
+  "theorems": [
+    {
+      "theorem": "FairDivision.Alpha3.R2122.mms_three_21_22",
+      "module": "FairDivision.Alpha3.R2122.End"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.stuck_gt21",
+      "module": "FairDivision.Alpha3.R2122.Core"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.Pair.gt21",
+      "module": "FairDivision.Alpha3.R2122.Core"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.gpair",
+      "module": "FairDivision.Alpha3.R2122.Core"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.lemma3a",
+      "module": "FairDivision.Alpha3.R2122.Lemma3"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.lemma3b",
+      "module": "FairDivision.Alpha3.R2122.Lemma3"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.rowSmall",
+      "module": "FairDivision.Alpha3.R2122.Lemma3"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.Tight.tight_pair",
+      "module": "FairDivision.Alpha3.R2122.Tight"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.Tight.stuck_nat",
+      "module": "FairDivision.Alpha3.R2122.Tight"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.Tight.tight_stuck",
+      "module": "FairDivision.Alpha3.R2122.Tight"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.Tight.tight_t_rej",
+      "module": "FairDivision.Alpha3.R2122.Tight"
+    },
+    {
+      "theorem": "FairDivision.Alpha3.R2122.Tight.tight_at_21",
+      "module": "FairDivision.Alpha3.R2122.Tight"
+    }
+  ],
+  "root_modules": [
+    "FairDivision.Alpha3.R2122.End",
+    "FairDivision.Alpha3.R2122.Tight"
+  ],
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "ced447a891638bf2cc804146c15fd5b0d6f511be94c9d2369e4be0e6d8abf09e",
+      "bytes": 45
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "b3ad09fc93f83fdbd0bee771258dd4a58d3798fd7e6048611dde5a804bb43f1e",
+      "bytes": 7
+    },
+    {
+      "path": ".zenodo.json",
+      "sha256": "c7e44fccacbdc98cb7f8972d25f5133e61fa0849e018dd2acc9f75da7a1050a0",
+      "bytes": 2255
+    },
+    {
+      "path": "Audit.lean",
+      "sha256": "3ffda06bc16ce048107ce177d0bb979c44cfd959cbf112416ba110949744397f",
+      "bytes": 1441
+    },
+    {
+      "path": "CITATION.cff",
+      "sha256": "dcedef530d9f47c0d8ea7ee5b4aafb3a3a056b09f756414ec0fdf2454a53e664",
+      "bytes": 2006
+    },
+    {
+      "path": "FairDivision/Alpha3/Basic.lean",
+      "sha256": "45dc6411bce6538191eee0e0dee7bae89b263971fb7494c9ec119d68cdb63bad",
+      "bytes": 3813
+    },
+    {
+      "path": "FairDivision/Alpha3/FNEnd.lean",
+      "sha256": "2f699e95d4a36338c8c6431bc9e9341e2174f7d4d0dd3dc642c08515c1486bf9",
+      "bytes": 37614
+    },
+    {
+      "path": "FairDivision/Alpha3/FNShort.lean",
+      "sha256": "a23a3bd34aff7b8c3df611a072c1e681820db1982a55e9c895f4294311beab4a",
+      "bytes": 39725
+    },
+    {
+      "path": "FairDivision/Alpha3/Merge.lean",
+      "sha256": "2e3a18786c741210bedce8c5018d9247b202ba9709b56ea0d244b5e26d259e22",
+      "bytes": 1632
+    },
+    {
+      "path": "FairDivision/Alpha3/MMS.lean",
+      "sha256": "20ba4a5af3f2df8f048ac534fb2969d59d37765161b00f5e920aa0b89e10e23c",
+      "bytes": 2319
+    },
+    {
+      "path": "FairDivision/Alpha3/R2122/Core.lean",
+      "sha256": "c40e8b4d970a906efe9eee3caf88d734f0951830c8c2c9e4cf0b36bbdf51726d",
+      "bytes": 29636
+    },
+    {
+      "path": "FairDivision/Alpha3/R2122/End.lean",
+      "sha256": "1398755077409f6750c46c9ae14c26b17eb107bc4cf8cf176d7d4771dad55251",
+      "bytes": 4398
+    },
+    {
+      "path": "FairDivision/Alpha3/R2122/Lemma3.lean",
+      "sha256": "470890ea85279c45474460553d1fe630c2c1593a70663dc7f805b5563f196d6e",
+      "bytes": 12982
+    },
+    {
+      "path": "FairDivision/Alpha3/R2122/Tight.lean",
+      "sha256": "749cf89f85503afbcd61b4348bfffe8cdd3374876e5eca121931dc699b1b334f",
+      "bytes": 14744
+    },
+    {
+      "path": "FairDivision.lean",
+      "sha256": "586e5e096af4112ff87c67b628e1bbae2a874b1399de656463adb0582028e946",
+      "bytes": 129
+    },
+    {
+      "path": "lake-manifest.json",
+      "sha256": "bb3292b5fe5dd30e8ff82d9b7a4a3c20ccac112b9bc51183bfb533c3605de95a",
+      "bytes": 3214
+    },
+    {
+      "path": "lakefile.toml",
+      "sha256": "a9a6da98e38bfaf88eba5901cbf227e9b88fa9556cd4546a735deff030096845",
+      "bytes": 363
+    },
+    {
+      "path": "lean-toolchain",
+      "sha256": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+      "bytes": 25
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "bytes": 11357
+    },
+    {
+      "path": "paper/mms3-21-22.tex",
+      "sha256": "f0190331469dcff9f672d82872421cdc093b981ccddece8d31abac268710a236",
+      "bytes": 49375
+    },
+    {
+      "path": "README.md",
+      "sha256": "e351a095a067d6e2886ecf0019451ad15da60c56cd1293e43605903c6ec5eeda",
+      "bytes": 9463
+    }
+  ]
+}

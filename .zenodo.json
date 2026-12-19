@@ -1,0 +1,43 @@
+{
+  "title": "A readable proof of the 21/22 maximin share guarantee for three agents, formalised end to end in Lean 4",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "description": "<p>A readable proof that every instance with three agents and non-negative additive valuations over indivisible goods has a 21/22-MMS allocation, formalised end to end in Lean 4 with Mathlib, with a short note (LaTeX source in paper/). The value 21/22 is due to LoopGT (C. Zhao, arXiv:2612.20956), whose Lean development proves it with a computer-found case tree; no new bound is claimed. The proof consists of a cut rule, a gap lemma, an inclusion-exclusion step selecting a pair of agents, and an exchange of the two owners of that pair. Every step is proved by hand, including one finite numerical lemma (Lemma 3 of the note), and the Lean formalisation follows the hand proofs; as far as we know this is the first proof of a three-agent MMS guarantee above 11/12 without computer-found case analysis. The note also shows, with a nine-cell example formalised in Lean, that the argument stops exactly at 21/22. All theorems depend only on the standard axioms propext, Classical.choice and Quot.sound; MANIFEST.json gives SHA-256 hashes. Status: AI cross-reviewed (two independent reviews), not yet human-checked; proofs machine-checked in Lean. AI assistance was used in discovery, proof, formalisation and drafting. Code and note: Apache-2.0. Sequel to doi:10.5281/zenodo.25362726.</p>",
+  "creators": [
+    {
+      "name": "Okayama, Akira",
+      "affiliation": "University of Tokyo",
+      "orcid": "0009-0006-4803-5925"
+    }
+  ],
+  "license": "apache-2.0",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "formal verification",
+    "fair division",
+    "maximin share"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "arXiv:2612.20956",
+      "relation": "references",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "arXiv:2205.05363",
+      "relation": "references",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "10.5281/zenodo.25362726",
+      "relation": "isContinuationOf",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.25292879",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}

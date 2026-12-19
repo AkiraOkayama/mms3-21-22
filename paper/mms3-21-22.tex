@@ -1,0 +1,1174 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{array,booktabs}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{float}
+\usetikzlibrary{decorations.pathreplacing,patterns}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=3em
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength\abovedisplayskip{8pt plus 3pt minus 4pt}%
+  \setlength\belowdisplayskip{8pt plus 3pt minus 4pt}}
+\makeatother
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{fact}{Fact}
+\newtheorem*{gridfacts}{Grid facts}
+\renewcommand{\thefact}{F\arabic{fact}}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\acc}{\mathrel{\mathrm{acc}}}
+\newcommand{\rej}{\mathrel{\mathrm{rej}}}
+\newcommand{\MMS}{\mathrm{MMS}}
+\numberwithin{equation}{section}
+\tcbset{thmbox/.style={enhanced, breakable, colback=white, colframe=black!50,
+  boxrule=0.6pt, arc=1.5pt, left=6pt, right=6pt, top=2pt, bottom=4pt,
+  before skip=10pt, after skip=10pt}}
+\tcolorboxenvironment{lemma}{thmbox}
+\tcolorboxenvironment{theorem}{thmbox}
+\tcolorboxenvironment{proposition}{thmbox}
+\tcolorboxenvironment{fact}{thmbox}
+\tcolorboxenvironment{gridfacts}{thmbox}
+\newenvironment{stepbox}[1]{\begin{tcolorbox}[enhanced, breakable, frame hidden,
+  interior hidden, borderline west={1.2pt}{0pt}{black!60}, boxrule=0pt, arc=0pt,
+  left=9pt, right=0pt, top=1pt, bottom=1pt, before skip=7pt, after skip=7pt]%
+  \noindent\textbf{#1.}\enspace\ignorespaces}{\end{tcolorbox}}
+\newcommand{\contra}[1]{\tcboxmath[colback=black!3, colframe=black!55,
+  boxrule=0.6pt, arc=1pt, left=3pt, right=3pt, top=1pt, bottom=1pt]{#1}}
+
+\title{A readable proof of the $21/22$ maximin share guarantee\\ for three agents\\
+\large (a sequel to the hand-verifiable $11/12$ proof), formalised end to end in Lean}
+\author{Akira Okayama\\University of Tokyo}
+\date{Draft, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Three agents with additive valuations over indivisible goods always admit an
+allocation that gives every agent at least $21/22$ of her maximin share (MMS). This
+value was first obtained by Zhao's LoopGT~\cite{LoopGT}, whose Lean development proves
+it (and later $24/25$) with case trees found by computer search. We give a short proof
+of the $21/22$ guarantee that a reader can follow: a cut rule, a gap lemma, an
+inclusion--exclusion step that selects a pair of agents, and an exchange of the two
+owners of that pair. One step is a finite numerical lemma (Lemma~\ref{lem:num}: linear
+inequalities in eleven real variables with 42 two-way alternatives), which we prove by a
+short case analysis. Every step is proved by hand, and the whole argument, from arbitrary
+instances to the guarantee, is formalised in Lean~4 with Mathlib; the formalisation
+follows the hand proofs, including that of the numerical lemma. We also show that the argument stops exactly at
+$21/22$: once the pair is selected, it uses only the partitions of two agents and the
+total value of the third, and a nine-cell example satisfies all its hypotheses at every
+threshold above $21$. We claim no new bound. This note continues our hand-verifiable
+proof of the Feige--Norkin $11/12$ bound~\cite{Okayama1112}.
+\end{abstract}
+
+%======================================================================
+\section{Statement and overview}
+
+Three agents $k\in\{0,1,2\}$ have non-negative additive valuations $v_k$ on a finite set
+$M$ of goods. An \emph{allocation} is an ordered partition $(A_0,A_1,A_2)$ of $M$ into
+three possibly empty bundles, $A_k$ going to agent $k$. The maximin share of agent $k$ is
+\[
+\MMS_k=\max_{(P_0,P_1,P_2)}\ \min_{m}\ v_k(P_m),
+\]
+the maximum over all partitions of $M$ into three (possibly empty) bundles.
+
+\begin{theorem}\label{thm:main}
+There is an allocation $(A_0,A_1,A_2)$ of $M$ with
+\[
+v_k(A_k)\ \ge\ \tfrac{21}{22}\,\MMS_k\qquad\text{for } k=0,1,2 .
+\]
+\end{theorem}
+
+\paragraph{Credit.} Theorem~\ref{thm:main} is not new. LoopGT~\cite[§3.2]{LoopGT}
+reports that its first solution reduced the shortfall $1-\rho$ from $1/12$ to $1/22$,
+and a later one to $1/25$; the paper states and proves the $24/25$ guarantee, which
+implies Theorem~\ref{thm:main}. The $21/22$ statement and its proof are in the LoopGT
+Lean development (\texttt{MmsThreeAgentsGoodsUpper1Over22}, theorem
+\texttt{hasMMSAllocation}~\cite{LoopGTcode}); its central step is a case tree with $50$
+leaves, found by computer search and checked by the Lean kernel. Before LoopGT, the best
+guarantee was $11/12$ by Feige and Norkin~\cite{FN}, also computer-assisted. In the
+other direction, no guarantee above $39/40$ is possible~\cite{FST}.
+
+\paragraph{What this note adds.} A proof of Theorem~\ref{thm:main} in which every step,
+including one finite numerical lemma, is short and readable by hand, and a formalisation
+of the whole argument in Lean that follows this proof (Section~\ref{sec:lean}). As far as
+we know, it is the first proof of a three-agent MMS guarantee above $11/12$ without
+computer-found case analysis (Section~\ref{sec:related}). The proof also explains where
+the number $22$ comes from (Section~\ref{sec:tight}).
+
+\paragraph{Overview.} After normalisation (Section~\ref{sec:norm}), suppose the agents
+are \emph{stuck}: no allocation gives everyone her threshold $q$, while each agent has a
+partition into three bundles worth $q+1$ to her. We show $q>21$.
+\begin{enumerate}[leftmargin=2em]
+\item Two basic facts (Section~\ref{sec:facts}): a \emph{cut rule} (F1), and that for
+each agent's partition the other two agents accept the same single bundle (F2).
+\item A \emph{gap lemma} (Lemma~\ref{lem:gap}): inside the complement of a bundle that
+only its owner accepts, the other two agents agree on which side of any split to reject.
+\item A pair of agents $(r,c)$ with third agent $t$ such that $t$ rejects the part of
+$c$'s distinguished bundle outside $r$'s (a \emph{G pair}); it exists by
+inclusion--exclusion over the three partitions (Lemma~\ref{lem:gpair}). This is the
+only step that uses the partition of the third agent.
+\item In a G pair, $r$'s values on the $3\times 3$ grid cut out by the two partitions
+satisfy a list of linear inequalities with gaps (the grid facts); a numerical
+lemma (Lemma~\ref{lem:num}) shows that for $q\le 21$ one cell of
+$r$'s distinguished row is small.
+\item The small cell transfers to $t$ (Lemma~\ref{lem:transfer}); doing the same with
+$r$ and $c$ exchanged gives two opposite inequalities for $t$
+(Theorem~\ref{thm:pair}).
+\end{enumerate}
+
+%======================================================================
+\section{Normalisation}\label{sec:norm}
+
+\paragraph{Thresholds.} Fix a real number $q$. Valuations $w_0,w_1,w_2$ (non-negative,
+additive) are \emph{normalised at $q$} if every agent $k$ has a partition
+$(B_k^0,B_k^1,B_k^2)$ of $M$ with
+\begin{equation}\label{eq:norm}
+w_k(B_k^0)=w_k(B_k^1)=w_k(B_k^2)=q+1,\qquad\text{hence}\qquad w_k(M)=3q+3 .
+\end{equation}
+Agent $a$ \emph{accepts} a set $S$ if $w_a(S)\ge q$ and \emph{rejects} it if
+$w_a(S)<q$. The instance is \emph{stuck at $q$} if every allocation gives some agent a
+bundle she rejects.
+
+\begin{theorem}\label{thm:stuck}
+If an instance is normalised at $q$ and stuck at $q$, then $q>21$.
+\end{theorem}
+
+\paragraph{Theorem~\ref{thm:stuck} implies Theorem~\ref{thm:main}.}
+If some agent $k$ has $\MMS_k=0$, let $a,b$ be the other two agents and fix an MMS
+partition of $a$. Agent $b$ takes a bundle she values most (worth at least
+$v_b(M)/3\ge\MMS_b$), $a$ takes one of the other two (worth at least $\MMS_a$), and $k$
+takes the last one (worth at least $0=\tfrac{21}{22}\MMS_k$).
+
+Otherwise every $\MMS_k>0$. Fix an MMS partition $(B_k^0,B_k^1,B_k^2)$ of each agent;
+each bundle is worth at least $\MMS_k>0$ to $k$. Multiply $k$'s value of every good in
+$B_k^m$ by $22/v_k(B_k^m)$, obtaining $w_k$. Then every bundle $B_k^m$ is worth exactly
+$22=q+1$ with $q=21$, and since each factor is at most $22/\MMS_k$,
+\begin{equation}\label{eq:scale}
+w_k(S)\ \le\ \frac{22}{\MMS_k}\,v_k(S)\qquad\text{for every } S\subseteq M .
+\end{equation}
+If no allocation were $\tfrac{21}{22}$-MMS, every allocation would give some agent
+$a$ a bundle with $v_a(A_a)<\tfrac{21}{22}\MMS_a$, hence $w_a(A_a)<21$ by
+\eqref{eq:scale}: the $w$-instance would be normalised and stuck at $q=21$,
+contradicting Theorem~\ref{thm:stuck}. \qed
+
+\medskip
+In Sections~\ref{sec:facts} and~\ref{sec:gpair} the instance is normalised and stuck at
+$q$, and we write $v_k$ for $w_k$. Section~\ref{sec:pair} works under weaker hypotheses
+(Theorem~\ref{thm:pair}); Theorem~\ref{thm:stuck} is proved at its end.
+
+%======================================================================
+\section{Two facts and the gap lemma}\label{sec:facts}
+
+\begin{fact}[Cut rule]\label{fact:cut}
+Let $a,b,d$ be the three agents and $S,T$ disjoint sets. If $a$ accepts $S$ and $b$
+accepts $T$, then $d$ rejects $M\setminus(S\cup T)$.
+\end{fact}
+
+\begin{proof}
+Otherwise the allocation $(S,T,M\setminus(S\cup T))$ to $(a,b,d)$ gives everyone an
+accepted bundle.
+\end{proof}
+
+\begin{fact}[One distinguished bundle]\label{fact:F2}
+For every agent $k$, the other two agents accept the same bundle of $k$'s partition and
+reject the other two. Renumbering, this bundle is $B_k^0$; then
+\[
+v_a(B_k^0)>q+3\qquad\text{for both agents } a\ne k.
+\]
+\end{fact}
+
+\begin{proof}
+Let $a,b$ be the other agents.
+\begin{itemize}[leftmargin=1.5em]
+\item Since $v_a(M)=3q+3>3q$, agent $a$ accepts some bundle $B_k^m$.
+\item Suppose $b$ accepted a bundle $B_k^n$ with $n\neq m$. Then $k$ would reject the
+third bundle by the cut rule. But that bundle is worth $q+1$ to her.
+\item So $b$ rejects every $B_k^n$ with $n\ne m$. Since $b$ accepts some bundle, she
+accepts $B_k^m$.
+\item The same argument with $a$ and $b$ exchanged shows that $a$ rejects the other two.
+\end{itemize}
+Finally,
+\[
+v_a(B_k^0)=3q+3-v_a(B_k^1)-v_a(B_k^2)>3q+3-2q. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Gap lemma]\label{lem:gap}
+Let $o,a,b$ be the three agents, assume the cut rule, and assume
+$v_a(M)=v_b(M)=3q+3$. Let $K$ be a set that $o$ accepts and $a,b$ reject. Let
+$D=M\setminus K$ and $S\subseteq D$ (Figure~\ref{fig:gap}). Then
+\[
+\begin{cases}
+\text{both $a$ and $b$ reject } S, & \text{or}\\
+\text{both $a$ and $b$ reject } D\setminus S.
+\end{cases}
+\]
+In either case, the other side is worth more than $q+3$ to both $a$ and $b$.
+\end{lemma}
+
+\begin{proof}
+\begin{stepbox}{Step 1 --- neither $a$ nor $b$ rejects both sides}
+We have
+\[
+v_a(D)=3q+3-v_a(K)>2q+3 .
+\]
+So $a$ does not reject both $S$ and $D\setminus S$. The same holds for $b$. Moreover,
+whichever side $a$ rejects (worth $<q$), the other is worth $>q+3$.
+\end{stepbox}
+\begin{stepbox}{Step 2 --- the cut rule twice}
+Agent $o$ accepts $K=M\setminus(S\cup(D\setminus S))$. So the cut rule gives
+\[
+(a\rej S\ \text{ or }\ b\rej D\setminus S)\quad\text{and}\quad
+(b\rej S\ \text{ or }\ a\rej D\setminus S).
+\]
+\end{stepbox}
+\begin{stepbox}{Step 3 --- conclude}
+\begin{itemize}[leftmargin=1.5em]
+\item If $a$ rejects $S$: then $a$ accepts $D\setminus S$ (Step~1), so $b$ rejects $S$.
+\item Otherwise $b$ rejects $D\setminus S$: then $b$ accepts $S$, so $a$ rejects
+$D\setminus S$.
+\end{itemize}
+\end{stepbox}
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \fill[gray!25] (0,0) rectangle (2.4,1.4);
+  \draw (0,0) rectangle (8.4,1.4);
+  \draw (2.4,0) -- (2.4,1.4);
+  \draw[dashed] (5.4,0) -- (5.4,1.4);
+  \node at (1.2,0.7) {$K$};
+  \node at (3.9,0.7) {$S$};
+  \node at (6.9,0.7) {$D\setminus S$};
+  \draw[decorate,decoration={brace,amplitude=5pt}] (2.4,1.55) -- (8.4,1.55)
+    node[midway,above=6pt] {$D=M\setminus K$};
+  \node[left,align=right,font=\small] at (-0.15,0.7) {$o$ accepts $K$;\\ $a,b$ reject it};
+  \node[below,align=center,font=\small] at (5.4,-0.1) {$a$ and $b$ both reject the same side;\\
+    the other side is worth more than $q+3$ to both};
+\end{tikzpicture}
+\caption{The gap lemma (Lemma~\ref{lem:gap}): for every split of $D$ into $S$ and
+$D\setminus S$, the two agents other than $o$ reject the same side.}
+\label{fig:gap}
+\end{figure}
+
+\paragraph{Transfer.} In the situation of Lemma~\ref{lem:gap}, if $a$ rejects a set
+$S\subseteq D$, then so does $b$. Otherwise both reject $D\setminus S$, and $a$ would
+reject both sides.
+
+%======================================================================
+\section{A pair of agents and the G condition}\label{sec:gpair}
+
+\paragraph{Pairs.} Fix an ordered pair of distinct agents $(r,c)$ and let $t$ be the
+third agent. Write
+\[
+R_i=B_r^i\ \ (\text{rows}),\qquad C_j=B_c^j\ \ (\text{columns}),\qquad X=R_0\cap C_0 .
+\]
+The rows and the columns cut $M$ into the nine cells $R_i\cap C_j$ (Figure~\ref{fig:grid}).
+By Fact~\ref{fact:F2}:
+\begin{itemize}[leftmargin=1.5em]
+\item $c$ and $t$ reject $R_1,R_2$;
+\item $r$ and $t$ reject $C_1,C_2$.
+\end{itemize}
+In particular Lemma~\ref{lem:gap} applies in two ways:
+\begin{itemize}[leftmargin=1.5em]
+\item with $o=c$, $K=C_k$ ($k=1,2$) and $\{a,b\}=\{r,t\}$;
+\item with $o=r$, $K=R_k$ and $\{a,b\}=\{c,t\}$.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  % panel (a)
+  \fill[gray!35] (0,2) rectangle (1,3);
+  \fill[blue!15] (0,0) rectangle (1,2);
+  \fill[orange!25] (1,2) rectangle (3,3);
+  \draw[step=1] (0,0) grid (3,3);
+  \node at (0.5,2.5) {$X$};
+  \foreach \i/\y in {0/2,1/1,2/0} \node[left] at (0,\y+0.5) {$R_{\i}$};
+  \foreach \j/\x in {0/0,1/1,2/2} \node[above] at (\x+0.5,3) {$C_{\j}$};
+  \node[right,align=left] at (3.3,2.5) {\small\colorbox{orange!25}{$R_0\setminus C_0$}};
+  \node[right,align=left] at (3.3,1.0) {\small\colorbox{blue!15}{$C_0\setminus R_0$}};
+  \node at (1.5,-0.7) {(a)};
+  % panel (b)
+  \begin{scope}[xshift=8.2cm]
+    \fill[blue!15] (0,0) rectangle (1,1);
+    \fill[blue!15] (0,2) rectangle (1,3);
+    \fill[blue!15] (1,2) rectangle (2,3);
+    \draw[step=1] (0,0) grid (3,3);
+    \node at (0.5,2.5) {$x_0$}; \node at (1.5,2.5) {$y_0$}; \node at (2.5,2.5) {$z_0$};
+    \node at (0.5,1.5) {$x_1$}; \node at (1.5,1.5) {$y_1$}; \node at (2.5,1.5) {$z_1$};
+    \node at (0.5,0.5) {$x_2$}; \node at (1.5,0.5) {$y_2$}; \node at (2.5,0.5) {$z_2$};
+    \foreach \i/\y in {0/2,1/1,2/0} \node[left] at (0,\y+0.5) {$R_{\i}$};
+    \node[above] at (0.5,3) {\small $q+3+u_1+u_2$};
+    \node[above] at (1.5,3.45) {\small $q-u_1$};
+    \node[above] at (2.5,3) {\small $q-u_2$};
+    \node[right] at (3.1,2.5) {\small $q+1$};
+    \node[right] at (3.1,1.5) {\small $q+1$};
+    \node[right] at (3.1,0.5) {\small $q+1$};
+    \node at (1.5,-0.7) {(b)};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) The nine cells of a pair: rows are $r$'s partition, columns are $c$'s,
+and $R_0$, $C_0$ are the distinguished bundles. The pair is a G pair if $t$ rejects
+$C_0\setminus R_0$ (equivalently $R_0\setminus C_0$, Lemma~\ref{lem:gpair}(a)).
+(b) Agent $r$'s values of the cells, with row and column sums. Shaded: the set
+$(C_0\setminus R_1)\cup(R_0\cap C_1)$ used in Lemma~\ref{lem:transfer} for $i=j=1$.}
+\label{fig:grid}
+\end{figure}
+
+\begin{lemma}[G pairs]\label{lem:gpair}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item In every pair, $t$ accepts $C_0\setminus R_0$ if and only if $t$ accepts
+$R_0\setminus C_0$.
+\item If $t$ accepts $C_0\setminus R_0$, then for $j=1,2$
+\[
+v_r(X)+v_r(C_j)<q\qquad\text{and}\qquad v_t(X)+v_t(C_j)<q .
+\]
+\item Some pair $(r,c)$ is a \emph{G pair}: $t$ rejects $C_0\setminus R_0$ (and hence
+$R_0\setminus C_0$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\begin{stepbox}{(a)}
+Suppose $t$ accepts $C_0\setminus R_0$. Agent $r$ accepts $R_0$. So by the cut rule $c$
+rejects $M\setminus(R_0\cup C_0)$:
+\begin{align*}
+v_c(M\setminus(R_0\cup C_0)) &= 3q+3-v_c(R_0)-(q+1)+v_c(X) \ <\ q,\\
+\text{hence}\quad v_c(X) &< v_c(R_0)-q-2,\\
+\text{hence}\quad v_c(R_0\setminus C_0) &= v_c(R_0)-v_c(X)\ >\ q+2 .
+\end{align*}
+So $c$ accepts $R_0\setminus C_0$. This set lies in $M\setminus R_2$. Agents $c$ and $t$
+reject $R_2$, while $r$ accepts it. By the transfer remark after Lemma~\ref{lem:gap}
+(with $o=r$, $K=R_2$), $t$ cannot reject $R_0\setminus C_0$. The converse is the same
+argument with $r$ and $c$ exchanged.
+\end{stepbox}
+\begin{stepbox}{(b)}
+Let $k\in\{1,2\}$, $k\ne j$. The set $S=C_0\setminus R_0$ lies in $M\setminus C_k$, and
+$t$ accepts it. So by Lemma~\ref{lem:gap} ($o=c$, $K=C_k$) both $r$ and $t$ reject
+\[
+(M\setminus C_k)\setminus S=X\cup C_j,\qquad\text{a disjoint union.}
+\]
+\end{stepbox}
+\begin{stepbox}{(c)}
+Suppose no pair is a G pair. Apply (b) to three ordered pairs and read off agent~$0$'s
+values. Write $B_k=B_k^0$ for the distinguished bundles:
+\begin{align*}
+(r,c,t)=(0,1,2):&\quad v_0(B_0\cap B_1)+v_0(B_1^2)<q,\\
+(r,c,t)=(0,2,1):&\quad v_0(B_0\cap B_2)+v_0(B_2^1)<q,\\
+(r,c,t)=(2,1,0):&\quad v_0(B_1\cap B_2)+v_0(B_1^1)<q\qquad(\text{the $t$-inequality}).
+\end{align*}
+For a non-negative additive set function $\mu$ and any sets $A,B,C\subseteq M$,
+inclusion--exclusion gives
+\begin{equation}\label{eq:bonf}
+\mu(A)+\mu(B)+\mu(C)\ \le\ \mu(M)+\mu(A\cap B)+\mu(A\cap C)+\mu(B\cap C),
+\end{equation}
+since the right side minus the left side is $\mu(M\setminus(A\cup B\cup C))+\mu(A\cap B\cap C)$.
+Take $\mu=v_0$ and $(A,B,C)=(B_0,B_1,B_2)$. Here
+\[
+v_0(B_0)=q+1,\qquad v_0(M)=3q+3,\qquad
+v_0(B_k)=3q+3-v_0(B_k^1)-v_0(B_k^2)\quad(k=1,2).
+\]
+Substituting and using the three inequalities,
+\[
+7q+7-v_0(B_1^1)-v_0(B_1^2)-v_0(B_2^1)-v_0(B_2^2)\ <\ 6q+3-v_0(B_1^2)-v_0(B_2^1)-v_0(B_1^1),
+\]
+that is,
+\[
+\contra{v_0(B_2^2)>q+4}.
+\]
+But agent $0$ rejects $B_2^2$ by Fact~\ref{fact:F2}.
+\end{stepbox}
+\end{proof}
+
+\begin{remark}\label{rem:third}
+Apart from the normalisation, part~(c) is the only place where the partition of the
+third agent of the final pair enters: it uses all three partitions. After a G pair is
+fixed, the rest of the proof uses only $r$'s rows, $c$'s columns, the rejections of
+Fact~\ref{fact:F2}, the total value $v_t(M)=3q+3$ of $t$, the cut rule and the G
+condition (Theorem~\ref{thm:pair}). Hypotheses (i)--(iii) of Theorem~\ref{thm:pair},
+without the G condition (iv), do not give more than $11/12$: Feige and Norkin's
+instance~\cite[Proposition~13]{FN}, in which every allocation leaves $R$ or $C$ with at
+most $11/12$ of her MMS or $U$ with at most $11/12$ of her proportional share, satisfies
+(i)--(iii) for every $q>11$ after scaling, with their agents $R,C,U$ as our $r,c,t$. So
+the G condition is what the third partition contributes. This remark is not formalised
+in Lean.
+\end{remark}
+
+%======================================================================
+\section{One G pair forces \texorpdfstring{$q>21$}{q > 21}}\label{sec:pair}
+
+\begin{theorem}[two partitions and the G condition]\label{thm:pair}
+Let $v_r,v_c,v_t$ be non-negative additive valuations on $M$ and $q$ a real number.
+Let $(R_0,R_1,R_2)$ and $(C_0,C_1,C_2)$ be partitions of $M$ with
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item $v_r(R_i)=q+1$ and $v_c(C_j)=q+1$ for all $i,j$, and $v_t(M)=3q+3$;
+\item $c$ and $t$ reject $R_1,R_2$; $r$ and $t$ reject $C_1,C_2$;
+\item the cut rule (Fact~\ref{fact:cut}) for the three agents $r,c,t$;
+\item the G condition: $t$ rejects $C_0\setminus R_0$.
+\end{enumerate}
+Then $q>21$.
+\end{theorem}
+
+Hypotheses (i)--(iv) assume nothing about a partition of $t$. Section~\ref{sec:tight}
+shows that the constant $21$ is best possible for Theorem~\ref{thm:pair}. Theorem~\ref{thm:stuck}
+is deduced at the end of this section.
+
+\paragraph{Standing assumptions for this section.} We assume (i)--(iv).
+\begin{itemize}[leftmargin=1.5em]
+\item The totals $v_r(M)=v_c(M)=3q+3$ follow from (i).
+\item Lemma~\ref{lem:gap} and Lemma~\ref{lem:gpair}(a),(b) used only (i)--(iii), so they
+hold here.
+\item By (iv) and Lemma~\ref{lem:gpair}(a), $t$ also rejects $R_0\setminus C_0$. So the
+hypotheses are symmetric under exchanging $r$ with $c$ and rows with columns.
+\end{itemize}
+
+\subsection{The grid of \texorpdfstring{$r$}{r}}
+
+We name $r$'s values on the grid as follows (Figure~\ref{fig:grid}(b)).
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$x_i=v_r(R_i\cap C_0)$ & cell of row $i$ in the distinguished column $C_0$ \\
+$y_i=v_r(R_i\cap C_1)$ & cell of row $i$ in column $C_1$ \\
+$z_i=v_r(R_i\cap C_2)$ & cell of row $i$ in column $C_2$ \\
+$u_1=q-v_r(C_1)>0$, $\ u_2=q-v_r(C_2)>0$ & deficits of the rejected columns \\
+$p_i=x_i-(3+u_1+u_2)$ & shifted first-column values \\
+\bottomrule
+\end{tabular}
+\end{center}
+With these names, $v_r(C_0)=q+3+u_1+u_2$.
+
+\begin{gridfacts}
+For $\{i,j,k\}=\{0,1,2\}$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+\item positivity:
+\[
+p_i>0,\qquad y_i>1,\qquad z_i>1,\qquad u_1,u_2>0;
+\]
+\item column sums:
+\[
+q=p_0+p_1+p_2+6+2u_1+2u_2,\qquad y_0+y_1+y_2=q-u_1,\qquad z_0+z_1+z_2=q-u_2;
+\]
+\item row sums:
+\[
+y_i+z_i=p_j+p_k+4+u_1+u_2;
+\]
+\item gaps in column $C_1$: for every non-empty $T\subseteq\{0,1,2\}$ and every $i$, the
+sum $Y=\sum_{\ell\in T}y_\ell$ satisfies
+\[
+Y<p_i\qquad\text{or}\qquad Y>p_i+3+u_2 ;
+\]
+\item gaps in column $C_2$: for every non-empty $T\subseteq\{0,1,2\}$ and every $i$, the
+sum $Z=\sum_{\ell\in T}z_\ell$ satisfies
+\[
+Z<p_i\qquad\text{or}\qquad Z>p_i+3+u_1 .
+\]
+\end{enumerate}
+\end{gridfacts}
+
+We call the alternative in (4) for $Y$ and $p_i$ (or in (5) for $Z$ and $p_i$) the
+\emph{gap of $Y$ (or $Z$) at $p_i$}. For example, ``the gap of $y_1$ at $p_2$'' means $y_1<p_2$ or
+$y_1>p_2+3+u_2$.
+
+\begin{proof}
+\begin{stepbox}{(2), (3)}
+These are the row sums $x_i+y_i+z_i=q+1$ and the column sums
+\[
+q+3+u_1+u_2,\qquad q-u_1,\qquad q-u_2,
+\]
+rewritten with $p_i$.
+\end{stepbox}
+\begin{stepbox}{(4), (5)}
+Let $Y$ be the value of a union of cells of $C_1$. Let
+$S=(C_0\setminus R_i)\cup(\text{those cells})$. Then $S\subseteq M\setminus C_2$ and
+\[
+v_r(S)=v_r(C_0)-x_i+Y=q-p_i+Y .
+\]
+By Lemma~\ref{lem:gap} ($o=c$, $K=C_2$), one of two things happens.
+\begin{itemize}[leftmargin=1.5em]
+\item $r$ rejects $S$, that is,
+\[
+Y<p_i .
+\]
+\item $r$ rejects $(M\setminus C_2)\setminus S$, whose value is
+\[
+v_r(M\setminus C_2)-v_r(S)=(2q+3+u_2)-(q-p_i+Y);
+\]
+that is,
+\[
+Y>p_i+3+u_2 .
+\]
+\end{itemize}
+Item~(5) is the same with $C_2$ and $C_1$ exchanged.
+\end{stepbox}
+\begin{stepbox}{(1)}
+\emph{First, $p_i>0$.} We show that $t$ rejects $C_0\setminus R_i$ for every $i$.
+\begin{itemize}[leftmargin=1.5em]
+\item For $i=0$ this is (iv).
+\item For $i\neq0$, give $R_i$ to $r$ (accepted) and $C_0\setminus R_i$ to $t$. The rest
+is worth to $c$ at least
+\[
+3q+3-v_c(R_i)-v_c(C_0)>q+2 .
+\]
+So by the cut rule $t$ rejects $C_0\setminus R_i$.
+\end{itemize}
+By the transfer remark ($o=c$, $K=C_2$), $r$ rejects $C_0\setminus R_i$ too:
+\[
+v_r(C_0)-x_i<q,\qquad\text{i.e.}\qquad p_i>0 .
+\]
+
+\emph{Next, $y_i>1$ and $z_i>1$.} We have $R_i\setminus C_1\subseteq M\setminus C_1$. Its
+complement there is worth to $r$ at least
+\[
+v_r(M\setminus C_1)-(q+1)>q+2 .
+\]
+So by Lemma~\ref{lem:gap} ($o=c$, $K=C_1$), $r$ rejects $R_i\setminus C_1$:
+\[
+q+1-y_i<q,\qquad\text{i.e.}\qquad y_i>1 .
+\]
+The same with $C_2$ gives $z_i>1$.
+
+\emph{Finally}, $u_1,u_2>0$ by (ii).
+\end{stepbox}
+\end{proof}
+
+\subsection{The numerical lemma}
+
+\paragraph{Where row $0$ can lie.} Look at the two cells $y_0$, $z_0$ of $r$'s
+distinguished row. By (4) and (5) for $i=1,2$, each of them lies
+\begin{itemize}[leftmargin=1.5em]
+\item below both $p_1$ and $p_2$, or
+\item strictly between them, or
+\item above both.
+\end{itemize}
+Lemma~\ref{lem:row} below shows, using (3), that if neither cell lies below both, then
+both lie strictly between. Call row $0$ \emph{middle} if $y_0$ and $z_0$ both lie
+strictly between $p_1$ and $p_2$. The numerical lemma excludes this for $q\le21$.
+
+\begin{lemma}[numerical lemma]\label{lem:num}
+Let $p_0,p_1,p_2,u_1,u_2,y_0,y_1,y_2,z_0,z_1,z_2,q$ be real numbers satisfying
+(1)--(5) of the grid facts. If row $0$ is middle, then $q>21$.
+\end{lemma}
+
+In the proof, (1)--(5) in the right-hand column always mean the grid facts.
+
+\begin{proof}[Proof of Lemma~\ref{lem:num}]
+The proof has three parts: a set-up, six alternatives derived from the gaps, and a case
+analysis (Cases I and II).
+\begin{stepbox}{Set-up}
+Exchanging rows $1$ and $2$ preserves (1)--(5), so we may assume $p_1<p_2$. We use the
+following names.
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$P=p_0$, $\ A=p_1$, $\ B=p_2$ & shifted first-column values ($A<B$) \\
+$U=u_1+u_2$ & total deficit \\
+$m=y_2$, $\ n=z_2$ & the two other cells of row $2$ \\
+$\alpha$, $\beta$ & defined by $y_0=A+4+U+\alpha$, $\ z_0=A+4+U+\beta$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Row $0$ of (3) gives
+\[
+B=A+4+U+\alpha+\beta .
+\]
+So $y_0,z_0<B$ means $\alpha,\beta>0$. By (2) and (3),
+\begin{align*}
+m+n &= P+A+4+U,\\
+y_1 &= n+\beta+2+u_2,\\
+z_1 &= m+\alpha+2+u_1,\\
+q &= P+2A+10+3U+\alpha+\beta .
+\end{align*}
+So it suffices to prove
+\begin{equation}\label{eq:star}
+\boxed{\;P+2A+\alpha+\beta>11\;}
+\end{equation}
+\emph{Column symmetry.} Exchanging the columns $y$ and $z$ (and $u_1$ with $u_2$, $\alpha$
+with $\beta$, $m$ with $n$) also preserves all hypotheses. We use this symmetry twice.
+\end{stepbox}
+
+\begin{stepbox}{Three pairs of alternatives}
+The table below lists six dichotomies. Each row of the table is ``low branch or high
+branch''. They are derived as follows.
+
+\emph{(A), $y$ side.} We have $y_1-B=P+2+u_2-m-\alpha$. So the gap of $y_1$ at $B$ gives
+\[
+\begin{cases}
+m+\alpha<P-1, & \text{or}\\
+m+\alpha>P+2+u_2 .
+\end{cases}
+\]
+In the first case,
+\begin{align*}
+z_1 &< P+1+u_1, && \text{since } z_1=m+\alpha+2+u_1,\\
+z_1 &< P && \text{gap of $z_1$ at $P$}.
+\end{align*}
+This is the low branch of (A). The $z$ side is the mirror statement.
+
+\emph{(B) and (C).} We have
+\[
+y_1+m-B=P+2+u_2-\alpha,\qquad y_0+m-B=m-\beta .
+\]
+So the gaps of $y_1+y_2$ and of $y_0+y_2$ at $B$ give the $y$ sides of (B) and (C). The
+$z$ sides are their mirrors.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & quantity & low branch & high branch & source \\
+\midrule
+(A) & $m+\alpha$ & $<P-2-u_1$ & $>P+2+u_2$ & gaps of $y_1$ at $B$, $z_1$ at $P$ \\
+    & $n+\beta$  & $<P-2-u_2$ & $>P+2+u_1$ & mirror \\
+\midrule
+(B) & $\alpha$ & $<P-1$ & $>P+2+u_2$ & gap of $y_1+y_2$ at $B$ \\
+    & $\beta$  & $<P-1$ & $>P+2+u_1$ & mirror \\
+\midrule
+(C) & $m$ & $<\beta$  & $>\beta+3+u_2$  & gap of $y_0+y_2$ at $B$ \\
+    & $n$ & $<\alpha$ & $>\alpha+3+u_1$ & mirror \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{stepbox}
+
+\begin{stepbox}{The cases}
+Write $L=\min(P,A)$. The proof splits as follows.
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Case & Hypothesis & How it is split \\
+\midrule
+I    & $m<L$ (or $n<L$: column symmetry) & $m>3$ directly; else by (A) \\
+I.1  & $m\le 3$, $\ m+\alpha>P+2+u_2$ & \\
+I.2  & $m\le 3$, $\ m+\alpha<P-2-u_1$ & $A+\alpha\ge3$ or $A+\alpha<3$ \\
+\midrule
+II   & $m,n\ge L$; $\ H=\max(P,A)$ & which of $P$, $A$ is larger \\
+II.1 & $H=A$ & $P\ge1$ or $P<1$ \\
+II.2 & $H=P$ & by (D), the form of (A) here \\
+II.2.a & both low branches of (D) & \\
+II.2.b & $\alpha>J+2+u_2$ (or $\beta>I+2+u_1$: mirror) & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Every case ends with \eqref{eq:star}.
+\end{stepbox}
+
+\begin{stepbox}{Case I: $m<\min(P,A)$ (or $n<\min(P,A)$, by the column symmetry)}
+\emph{Goal:} $P+2A+\alpha+\beta>11$. First,
+\[
+P,A>m>1 .
+\]
+\emph{If $m>3$.} Then $P,A>3$, and (A) gives
+\[
+\begin{cases}
+P>m+2>5, & \text{or}\\
+\alpha>2+u_2>2 .
+\end{cases}
+\]
+Either one gives \eqref{eq:star}. So let $m\le3$. Then (C) gives $\beta>m>1$.
+
+\medskip
+\emph{I.1: $m+\alpha>P+2+u_2$.}
+\begin{align*}
+\alpha &> P-1, && \text{since } m\le 3,\\
+\alpha &> P+2+u_2 && \text{by (B)},\\
+2P+\beta &> 5 && \text{by (B), since } P,\beta>1 .
+\end{align*}
+For the last line: if $\beta<P-1$, then $P>2$; otherwise $\beta>P+2$. By (C), one of two
+things holds:
+\[
+\begin{cases}
+\alpha>n=P+A+4+U-m>P+4, & \text{or}\\
+n>\alpha+3+u_1,\ \text{which gives } A>m+1>2 .
+\end{cases}
+\]
+In both cases $2A+\alpha>P+6$. So
+\[
+P+2A+\alpha+\beta>2P+\beta+6>11 .
+\]
+
+\medskip
+\emph{I.2: $m+\alpha<P-2-u_1$.} Then $P>3+\alpha$. The gap of $n$ at $B$ gives
+\[
+\begin{cases}
+n<B, & \text{i.e. } \beta>P-m-\alpha>2,\ \text{or}\\
+n>B+3+u_1, & \text{i.e. } P>m+\alpha+\beta+3>5+\alpha .
+\end{cases}
+\]
+Either way,
+\[
+P+\beta>5+\alpha .
+\]
+\emph{If $A+\alpha\ge3$:}
+\[
+P+2A+\alpha+\beta>5+2(A+\alpha)\ge11 .
+\]
+\emph{Otherwise $A+\alpha<3$.} Then $A<3<z_1$.
+\begin{align*}
+z_1 &> A+3+u_1, && \text{gap of $z_1$ at $A$},\\
+\alpha &> A-m+1>1, && \text{the same, with } z_1=m+\alpha+2+u_1,\\
+A &< 2, && \text{since } A+\alpha<3,\ \alpha>1,\\
+y_0-P &< A+2+u_2-m<3+u_2, && \text{case hypothesis; } A<2,\ m>1,\\
+y_0 &< P, && \text{gap of $y_0$ at $P$},\\
+y_0+m &< P+3, && \text{since } m\le 3,\\
+y_0+m &< P && \text{gap of $y_0+y_2$ at $P$},\\
+P &> A+4+U+\alpha+m>7 && \text{(the same line rewritten)}.
+\end{align*}
+With $A,\alpha,\beta>1$ this gives \eqref{eq:star}.
+\end{stepbox}
+
+\begin{stepbox}{Case II: $m,n\ge L=\min(P,A)$}
+\emph{Goal:} $P+2A+\alpha+\beta>11$. Let $H=\max(P,A)$.
+\begin{align*}
+m &> L+3+u_2,\quad n>L+3+u_1 && \text{gaps of $m$ and $n$ at $L$}.
+\end{align*}
+\emph{Claim: $m<H$.} If $m\ge H$, then
+\begin{align*}
+m &> H+3+u_2 && \text{gap of $m$ at $H$},\\
+n &= L+H+4+U-m<L+1+u_1, &&
+\end{align*}
+a contradiction. So $m<H$, and likewise $n<H$. From $m+n=L+H+4+U$ we get
+\[
+m,n>L+4+U\qquad\text{and}\qquad H>L+4+U .
+\]
+
+\medskip
+\emph{II.1: $H=A$, i.e.\ $A>P+4+U$.} Then
+\[
+P+2A+\alpha+\beta>3P+8+\alpha+\beta .
+\]
+\begin{itemize}[leftmargin=1.5em]
+\item If $P\ge1$, this is $>11$.
+\item If $P<1$, the low branches of (B) are impossible. So $\alpha,\beta>P+2$, and again
+\eqref{eq:star} holds.
+\end{itemize}
+
+\medskip
+\emph{II.2: $H=P$, i.e.\ $P>A+4+U$.} Put
+\[
+I=m-A-4-U>0,\qquad J=n-A-4-U>0,\qquad h=I+J,
+\]
+so that
+\[
+P=A+4+U+h .
+\]
+Now \eqref{eq:star} reads (using $4+U>4$)
+\[
+\text{\emph{Goal:}}\quad 3A+h+\alpha+\beta>7 .
+\]
+And (A) reads
+\[
+\text{(D)}\qquad
+\begin{cases}
+\alpha<J-2-u_1 & \text{or}\quad \alpha>J+2+u_2;\\
+\beta<I-2-u_2  & \text{or}\quad \beta>I+2+u_1 .
+\end{cases}
+\]
+
+\emph{II.2.a: both low branches of (D).}
+\begin{itemize}[leftmargin=1.5em]
+\item If $m<B$: then $I<\alpha+\beta$, so
+\[
+\alpha>2,\qquad J>4,\qquad I>2,\qquad h+\alpha+\beta>8 .
+\]
+The case $n<B$ is the mirror.
+\item Otherwise the gaps of $m,n$ at $B$ give
+\[
+I>\alpha+\beta+3+u_2,\qquad J>\alpha+\beta+3+u_1 .
+\]
+Since $y_0+m-P=A+4+U+\alpha-J$, the gap of $y_0+y_2$ at $P$ gives
+\[
+\begin{cases}
+J>A+4+U+\alpha>4, & \text{so } h>7,\ \text{or}\\
+A>J-1-u_1-\alpha>2, & \text{so } 3A+h>12 .
+\end{cases}
+\]
+\end{itemize}
+
+\emph{II.2.b: $\alpha>J+2+u_2$} (the case $\beta>I+2+u_1$ is the mirror). Both
+alternatives for $\beta$ in (D) give $I+\beta>2$. So
+\[
+h+\alpha+\beta>4,
+\]
+which suffices if $A>1$. Let $A\le1$. Then
+\begin{align*}
+n-\alpha &= A+4+U+J-\alpha<A+2+u_1\le3+u_1, &&\\
+n &< \alpha,\quad \alpha>n>4 && \text{by (C)}.
+\end{align*}
+\begin{itemize}[leftmargin=1.5em]
+\item If $\beta>I+2+u_1$, the mirror argument gives $\beta>4$, and we are done.
+\item Otherwise $I>\beta+2>2$, so $h>2$. Since $y_0-P=\alpha-h$, the gap of $y_0$ at $P$
+gives
+\[
+\begin{cases}
+\alpha<h, & \text{so } h>4 \text{ and } h+\alpha>8,\ \text{or}\\
+\alpha>h+3, & \text{so } h+\alpha>2h+3>7 .
+\end{cases}
+\]
+\end{itemize}
+\end{stepbox}
+\end{proof}
+
+\paragraph{Verification.} The proof uses only sums of one or two cells: $20$ of the $42$
+alternatives in (4), (5). In the Lean development, Lemma~\ref{lem:num} is
+\texttt{lemma3a} ($p_1<p_2$) and \texttt{lemma3b} ($p_2<p_1$). Both are instances of
+\texttt{lemma3\_core}. Its proof follows the cases above (I and its mirror, II.1,
+II.2.a, II.2.b and its mirror), with every leaf closed by \texttt{linarith}. Every step
+of the proof was also checked in exact rational arithmetic (by a script outside this
+release). An earlier version of the development proved Lemma~\ref{lem:num} only by
+computer-found case trees with $59$ and $64$ leaves; these have been replaced by the
+proof above.
+
+\paragraph{The constant $21$ is exact.} It is the exact threshold of
+Lemma~\ref{lem:num}. For every $\lambda>1$ the point
+\begin{align*}
+p&=(2\lambda-1,\,2\lambda-1,\,14\lambda-1), & y&=\lambda(10,10,1), & z&=\lambda(8,8,5),\\
+u_1&=u_2=\lambda-1, & q&=22\lambda-1 . &&
+\end{align*}
+satisfies (1)--(5) with row $0$ middle, and $\lambda=(q+1)/22$ reaches every $q>21$.
+
+\begin{lemma}[row $0$ has a small cell]\label{lem:row}
+Let $p_i,u_1,u_2,y_i,z_i,q$ satisfy (1)--(5) of the grid facts. If $q\le 21$, then
+\[
+y_0<\min(p_1,p_2)\qquad\text{or}\qquad z_0<\min(p_1,p_2).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $L=\min(p_1,p_2)$ and $H=\max(p_1,p_2)$. If $y_0<L$ or $z_0<L$ we are done.
+Otherwise, by (4) and (5) with $p_i=L$,
+\[
+y_0>L+3+u_2,\qquad z_0>L+3+u_1 .
+\]
+Suppose $y_0\ge H$. Then
+\begin{align*}
+y_0 &> H+3+u_2 && \text{by (4) with $p_i=H$ (which excludes $y_0=H$)},\\
+z_0 &= L+H+4+u_1+u_2-y_0<L+1+u_1 && \text{by (3)},
+\end{align*}
+contradicting $z_0>L+3+u_1$. So $y_0<H$, and likewise $z_0<H$. Then row $0$ is middle,
+and Lemma~\ref{lem:num} gives $q>21$, a contradiction.
+\end{proof}
+
+\subsection{Transfer to \texorpdfstring{$t$}{t} and the exchange of owners}
+
+\begin{lemma}[transfer]\label{lem:transfer}
+Assume (i)--(iv), with $p_1,p_2$ as in the grid facts. Let $j\in\{1,2\}$ and suppose
+$v_r(R_0\cap C_j)<\min(p_1,p_2)$. Then for $i=1,2$
+\[
+v_t(R_i\cap C_0)\ >\ v_t(R_0\cap C_j)+3 .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $k\in\{1,2\}\setminus\{j\}$, $Y=R_0\cap C_j$ and $S=(C_0\setminus R_i)\cup Y$
+(shaded in Figure~\ref{fig:grid}(b) for $i=j=1$). Then $S\subseteq M\setminus C_k$ and
+\[
+v_r(S)=q-p_i+v_r(Y)<q .
+\]
+So $r$ rejects $S$. By the transfer remark ($o=c$, $K=C_k$), so does $t$:
+\[
+v_t(C_0)-v_t(R_i\cap C_0)+v_t(Y)<q .
+\]
+Since
+\[
+v_t(C_0)=3q+3-v_t(C_1)-v_t(C_2)>q+3,
+\]
+the claim follows.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pair}]
+Suppose $q\le 21$. By Lemma~\ref{lem:row} and Lemma~\ref{lem:transfer} for the pair
+$(r,c)$, there is $j^*\in\{1,2\}$ with
+\begin{equation}\label{eq:half1}
+v_t(R_i\cap C_0)>v_t(R_0\cap C_{j^*})+3\qquad (i=1,2).
+\end{equation}
+The hypotheses are symmetric in $r$ and $c$ (standing assumptions above). So we may run
+the same argument for the pair $(c,r)$: exchange the owners and transpose the grid of
+sets, now evaluating its cells with $v_c$. This gives $i^*\in\{1,2\}$ with
+\begin{equation}\label{eq:half2}
+v_t(R_0\cap C_j)>v_t(R_{i^*}\cap C_0)+3\qquad (j=1,2).
+\end{equation}
+Taking $i=i^*$ in \eqref{eq:half1} and $j=j^*$ in \eqref{eq:half2},
+\[
+\contra{v_t(R_0\cap C_{j^*})>v_t(R_0\cap C_{j^*})+6}. \qedhere
+\]
+\end{proof}
+
+\paragraph{Proof of Theorem~\ref{thm:stuck}.} In a stuck normalised instance,
+Fact~\ref{fact:cut}, Fact~\ref{fact:F2} and Lemma~\ref{lem:gpair}(c) give a pair
+satisfying (i)--(iv). So $q>21$ by Theorem~\ref{thm:pair}. This completes the proof of
+Theorems~\ref{thm:pair}, \ref{thm:stuck} and \ref{thm:main}.
+
+%======================================================================
+\section{The argument stops at \texorpdfstring{$21/22$}{21/22}}\label{sec:tight}
+
+Theorem~\ref{thm:pair} is sharp. Take nine goods, the cells $1,\dots,9$ of a $3\times3$
+grid in row-major order; rows are $r$'s partition and columns are $c$'s. Let the
+valuations $v_r$, $v_c$ and the weights $\omega$ of the cells be given by the matrices
+\[
+v_r:\ \begin{pmatrix}4&4&14\\10&6&6\\10&11&1\end{pmatrix},\qquad
+v_c:\ \begin{pmatrix}4&5&15\\9&6&6\\9&11&1\end{pmatrix},\qquad
+\omega:\ \begin{pmatrix}1&1&3\\2&1&1\\2&2&0\end{pmatrix},\qquad
+v_t=\tfrac{66}{13}\,\omega .
+\]
+Every row is worth $22$ to $r$, every column $22$ to $c$, and $v_t(M)=66$.
+
+\begin{proposition}\label{prop:tight}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item In every allocation of the nine goods, $r$ or $c$ gets value at most $21$, or $t$
+gets a bundle of weight at most $4$ ($t$-value at most $264/13<21$).
+\item For every $q>21$, the instance multiplied by $(q+1)/22$ satisfies all hypotheses
+(i)--(iv) of Theorem~\ref{thm:pair}, with $R_0$ the top row and $C_0$ the left column.
+\item At $q=21$ (no scaling) the allocation $(\{4,5,6\},\ \{2,3,9\},\ \{1,7,8\})$ to
+$(r,c,t)$ gives values $(22,21,330/13)$, all at least $21$.
+\item In the unscaled instance, $t$'s maximin share is $264/13<21$; in the instance
+scaled to $q$ it is $12(q+1)/13$, which is less than $q$ for $q>12$. In particular $t$
+has no partition into three bundles worth $q+1$, so the example is not a counterexample
+to Theorem~\ref{thm:main} or Theorem~\ref{thm:stuck}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We prove the four parts in turn.
+\begin{stepbox}{(a)}
+Let $E=\{5,6,8,9\}$. Comparing entries, for every set $S$,
+\[
+v_r(S)\le 5\omega(S)+|S\cap E|\qquad\text{and}\qquad v_c(S)\le 5\omega(S)+|S\cap E| ,
+\]
+with equality exactly when
+\[
+S\setminus E\subseteq\{4,7\}\ \ (\text{for } r),\qquad
+S\setminus E\subseteq\{2,3\}\ \ (\text{for } c).
+\]
+Suppose $r$, $c$ get integer values $\ge 22$ and $t$ gets weight $\ge 5$.
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em]
+\item Since $|S\cap E|\le 4$, each owner needs weight $\ge 4$. As $\omega(M)=13$, the
+weights are exactly $4,4,5$.
+\item Then each owner needs $|S\cap E|\ge 2$. So each gets exactly two goods of $E$ and
+attains equality.
+\item For $r$, the goods outside $E$ are among $4,7$ (weight $2$ each). So its two goods
+of $E$ have even total weight. With weights $1,1,2,0$ for $5,6,8,9$, the pair is
+$\{5,6\}$ or $\{8,9\}$.
+\item Agent $c$ gets the other pair, of weight $2$. She needs weight $2$ more from
+$\{2,3\}$, whose weights are $1$ and $3$. This is impossible.
+\end{enumerate}
+\end{stepbox}
+\begin{stepbox}{(b)}
+After scaling, rows (for $r$) and columns (for $c$) are worth $q+1$, and $v_t(M)=3q+3$.
+\begin{itemize}[leftmargin=1.5em]
+\item A value $n\le 21$ of $r$ or $c$ becomes $n(q+1)/22<q$, since $q>21$.
+\item A weight $n\le 4$ of $t$ becomes at most $12(q+1)/13<q$.
+\end{itemize}
+So by (a) the scaled instance is stuck at $q$, which gives the cut rule (iii).
+Hypothesis (ii) holds because $c$'s values of the lower rows and $r$'s values of the
+right columns are $21$, and the weights of these rows and columns are $4$. The G
+condition (iv): $C_0\setminus R_0=\{4,7\}$ has weight $4$.
+\end{stepbox}
+\begin{stepbox}{(c), (d)}
+Direct computation for (c). For (d): $\omega(M)=13$ and weights are integers, so some
+bundle of every partition has weight at most $4$. The partition
+$(\{1,2,4\},\ \{3,5\},\ \{6,7,8,9\})$ has weights $(4,4,5)$. A weight of $4$ is worth
+$264/13$ to $t$ before scaling and $12(q+1)/13$ after.
+\end{stepbox}
+\end{proof}
+
+In the example, for every $q>21$, $r$'s grid has $y_0=4(q+1)/22<\min(p_1,p_2)$, while
+the grid of $c$ (the pair $(c,r)$) has row $0$ middle. So the step of the proof of
+Theorem~\ref{thm:pair} that becomes tight is Lemma~\ref{lem:num}, applied to $c$'s grid.
+
+So hypotheses (i)--(iv) of Theorem~\ref{thm:pair} alone cannot give a guarantee above
+$21/22$: they are satisfiable for every $q>21$. To go beyond $21/22$ (LoopGT's
+$24/25$~\cite{LoopGT}) along this route, an argument must use more about $t$ than
+(i)--(iv), for example a stronger selection of the pair or a further use of $t$'s
+partition. In the example, the smallest bundle of $t$'s best partition is worth only
+$264/13$.
+
+
+%======================================================================
+\section{The Lean formalisation}\label{sec:lean}
+
+The accompanying Lean~4~\cite{Lean4} project, built on Mathlib~\cite{Mathlib}, reuses
+the definitions and the reduction lemmas of our $11/12$ release~\cite{Okayama1112}
+(modules \texttt{Basic}, \texttt{MMS}, \texttt{Merge}, \texttt{FNShort}, \texttt{FNEnd}
+in \texttt{FairDivision.Alpha3}, unchanged) and adds four modules in
+\texttt{FairDivision.Alpha3.R2122}: \texttt{Lemma3} (Lemma~\ref{lem:num}, by the
+case analysis of Section~\ref{sec:pair}, and Lemma~\ref{lem:row}), \texttt{Core} (Sections~\ref{sec:facts}--\ref{sec:pair}),
+\texttt{End} (Section~\ref{sec:norm}) and \texttt{Tight}
+(Proposition~\ref{prop:tight}).
+
+\paragraph{Definitions.} As in~\cite{Okayama1112}: an allocation of a finite type $G$
+of goods is a map $G\to\{0,1,2\}$, \texttt{items a i} is the bundle of agent $i$,
+\texttt{value f B} $=\sum_{g\in B}f(g)$, and
+\[
+\texttt{mms}\ f=\max_{a\colon G\to\{0,1,2\}}\ \min_{m}\ \texttt{value}\ f\
+(a^{-1}(m)).
+\]
+
+\paragraph{Correspondence.}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Paper & Lean (namespace \texttt{FairDivision.Alpha3.R2122}) \\
+\midrule
+Theorem~\ref{thm:main} & \texttt{mms\_three\_21\_22} \\
+Theorem~\ref{thm:stuck} & \texttt{stuck\_gt21} \\
+Theorem~\ref{thm:pair} & \texttt{Pair.gt21} (hypotheses: \texttt{Pair},
+  \texttt{CutRule}, G condition) \\
+Fact~\ref{fact:cut}, Fact~\ref{fact:F2} & \texttt{cutRule\_of\_stuck}, \texttt{f2} \\
+Lemma~\ref{lem:gap} & \texttt{gap}, \texttt{Pair.t\_to\_r}, \texttt{Pair.r\_to\_t} \\
+Lemma~\ref{lem:gpair} & (a) \texttt{Pair.claimA} with \texttt{Pair.swap}; (b)
+  \texttt{Pair.nonG}; (c) \texttt{gpair}; \\
+ & \eqref{eq:bonf} is \texttt{bonferroni} \\
+Grid facts (1)--(5) & \texttt{Pair.xBound}, \texttt{Pair.cellBound},
+  \texttt{Pair.colGap}, \texttt{Pair.colList} \\
+Lemma~\ref{lem:num} & \texttt{lemma3a} ($p_1<p_2$), \texttt{lemma3b} ($p_2<p_1$),
+  both from \texttt{lemma3\_core} \\
+Lemma~\ref{lem:row} & \texttt{rowSmall} \\
+Lemma~\ref{lem:transfer} & \texttt{Pair.tIneq}; Lemmas~\ref{lem:row} and
+  \ref{lem:transfer} together: \texttt{Pair.half} \\
+Proposition~\ref{prop:tight} & (a) \texttt{Tight.stuck\_nat}, scaled:
+  \texttt{Tight.tight\_stuck}; (b) \texttt{Tight.tight\_pair}; \\
+ & (c) \texttt{Tight.tight\_at\_21}; (d) \texttt{Tight.tight\_t\_rej} \\
+Remark~\ref{rem:third} & not formalised \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The Lean form of Theorem~\ref{thm:main} is
+\begin{center}
+\texttt{$\exists$ a : Allocation G, $\forall$ i, (21/22) * mms (v i) $\le$ value (v i)
+(items a i)}
+\end{center}
+for every finite type \texttt{G} and every \texttt{v : Fin 3 $\to$ G $\to$ $\mathbb{R}$}
+with \texttt{$\forall$ i g, 0 $\le$ v i g}. The Lean proof works with sets of goods
+directly; it does not merge goods into nine atoms.
+
+\paragraph{Proposition~\ref{prop:tight} in Lean.} Part (a) is
+\texttt{Tight.stuck\_nat}, checked by the kernel over all $3^9$ allocations
+(\texttt{decide +kernel}, in nine parts of $3^7$); part (b) is \texttt{Tight.tight\_pair}: for every real
+$q>21$, the scaled valuations \texttt{Tight.tv q} are non-negative, form a
+\texttt{Pair} with the rows and columns, satisfy \texttt{CutRule}, and satisfy the G
+condition; (c) is \texttt{Tight.tight\_at\_21}; for (d), \texttt{Tight.tight\_t\_rej}
+states that for $q>12$ every partition of the cells has a bundle worth less than $q$ to
+$t$, which by \texttt{mms\_attained} means that $t$'s maximin share is below $q$. The
+exact values in (c) and the exact maximin share in (d) are checked by hand only; Lean
+proves that the values in (c) are at least $21$ and the upper bound in (d).
+
+\paragraph{Axioms and size.} The twelve theorems audited in \texttt{Audit.lean} (those
+of the table for Theorems~\ref{thm:main}--\ref{thm:pair}, Lemmas~\ref{lem:gpair}(c),
+\ref{lem:num}, \ref{lem:row} and Proposition~\ref{prop:tight}) depend only on
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}; the other entries
+of the table are among their dependencies. There is no \texttt{sorry} and no
+\texttt{native\_decide}. The four new modules have about 250 (\texttt{Lemma3}), 620
+(\texttt{Core}), 90 (\texttt{End}) and 330 (\texttt{Tight}) lines; build times are in
+the README.
+
+%======================================================================
+\section{Related work}\label{sec:related}
+
+Kurokawa, Procaccia and Wang~\cite{KPW} showed that exact MMS allocations need not exist
+and guaranteed $3/4$ for three agents; hand proofs then reached $7/8$~\cite{AMNS} and
+$8/9$~\cite{GM}. Feige and Norkin~\cite{FN} obtained $11/12$ with a mixed integer program
+solved by computer, and noted that analyses not assisted by computer had failed to find
+the correct ratio even for simpler algorithms~\cite[§2.6]{FN}. Our previous
+note~\cite{Okayama1112} gave a hand-verifiable proof of their $11/12$ bound, and
+Correia~\cite{Correia} an independent computer-checked one. Feige, Sapir and
+Tauber~\cite{FST} showed that no guarantee above $39/40$ is possible.
+
+LoopGT~\cite{LoopGT} obtained $21/22$ and then $24/25$, with Lean proofs. Its $21/22$
+proof~\cite{LoopGTcode} also normalises at $22$, uses the fact that the two other agents
+accept one common bundle of each partition (our Fact~\ref{fact:F2}), shows with a case
+tree of $50$ leaves on the nine cells of two partitions that the cell $R_0\cap C_0$ is
+worth little to the three agents together, and concludes by an overlap count over the
+three pairs. The inclusion--exclusion over the three pairs is thus shared by the two
+proofs; the difference is what it is applied to. LoopGT applies it, at the end, to the
+corner bound proved by its case tree; we apply it, at the start, to the inequalities of
+Lemma~\ref{lem:gpair}(b), to select one G pair. Inside that pair we replace the case
+tree by the gap lemma, the grid facts and the exchange of the two owners, with
+Lemma~\ref{lem:num}, a statement about eleven real variables, proved by a short case
+analysis. Its $24/25$ proof uses, in addition, case trees on the $27$
+cells of all three partitions~\cite[§3.2]{LoopGT}; Section~\ref{sec:tight} shows that
+some such use of the third partition is necessary to pass $21/22$ along our route. A
+computational supplement by Wang, Ma and Xu~\cite{WMX}, titled after an exact MMS
+guarantee for three agents, accompanies a paper that is not available to us; we have
+not verified its claim, and nothing here depends on it.
+
+As far as we know (we searched arXiv, Zenodo and the web with general terms, and read
+the works cited here), this note gives the first proof of a three-agent MMS guarantee
+above $11/12$ without computer-found case analysis: every step, including
+Lemma~\ref{lem:num}, is proved by hand above, and the Lean development follows these
+proofs. (The kernel computation in \texttt{Tight.lean} concerns only the sharpness
+example of Section~\ref{sec:tight}, not the guarantee.) We claim no new bound.
+
+\section*{Status and use of AI}
+
+The proofs were developed with AI assistance and formalised in Lean. The hand proof of
+Lemma~\ref{lem:num} grew out of an AI review of an earlier draft, in which that lemma was
+proved only by a computer-found case tree; it was checked step by step in exact
+arithmetic and then formalised. The note was cross-reviewed by two independent AI
+systems. Remark~\ref{rem:third} and the exact values in
+Proposition~\ref{prop:tight}(c),(d) are not formalised. The statements have not yet
+been checked by a human.
+
+{\raggedright
+\begin{thebibliography}{99}
+\bibitem{LoopGT} C.~Zhao. LoopGT: A discovery loop for game theory research.
+arXiv:2612.20956v1, 2026.
+\bibitem{LoopGTcode} C.~Zhao. LoopGT, Lean development, commit \texttt{9f8feab},
+file \nolinkurl{lean/LoopGT/Domains/MaximinShare/Claims/MmsThreeAgentsGoodsUpper1Over22/}.
+\url{https://github.com/vectorsss/LoopGT}.
+\bibitem{FN} U.~Feige and A.~Norkin. Improved maximin fair allocation of indivisible
+items to three agents. arXiv:2205.05363v1, 2022.
+\bibitem{Okayama1112} A.~Okayama. A hand-verifiable proof of the Feige--Norkin MILP9G
+bound, formalised end to end in Lean~4. Software and note, version 1.0.0, Zenodo,
+2026. doi:10.5281/zenodo.25362726.
+\url{https://github.com/AkiraOkayama/mms3-11-12}.
+\bibitem{FST} U.~Feige, A.~Sapir and L.~Tauber. A tight negative example for MMS fair
+allocations. In \emph{Web and Internet Economics (WINE 2021)}, Lecture Notes in
+Computer Science 13112, pages 355--372. Springer, 2022.
+doi:10.1007/978-3-030-94676-0\_20. arXiv:2104.04977.
+\bibitem{KPW} D.~Kurokawa, A.~D.~Procaccia and J.~Wang. Fair enough: guaranteeing
+approximate maximin shares. \emph{Journal of the ACM} 65(2), Article~8, 2018.
+doi:10.1145/3140756.
+\bibitem{AMNS} G.~Amanatidis, E.~Markakis, A.~Nikzad and A.~Saberi. Approximation
+algorithms for computing maximin share allocations. \emph{ACM Transactions on
+Algorithms} 13(4), Article~52, 2017. doi:10.1145/3147173. arXiv:1503.00941.
+\bibitem{GM} L.~Gourv\`es and J.~Monnot. On maximin share allocations in matroids.
+\emph{Theoretical Computer Science} 754:50--64, 2019. doi:10.1016/j.tcs.2018.05.018.
+\bibitem{Correia} T.~Correia. A $22/27$ maximin share guarantee for four additive
+agents. Preprint (version 1.0), Zenodo, 16 December 2026.
+doi:10.5281/zenodo.25292879.
+\bibitem{WMX} Y.~Wang, S.~Ma and S.~Xu. Computational supplement to ``The exact maximin
+share guarantee for three agents and the structure of extremal instances''. Dataset,
+Zenodo, 12 December 2026. doi:10.5281/zenodo.25132197.
+\bibitem{Lean4} L.~de~Moura and S.~Ullrich. The Lean~4 theorem prover and programming
+language. In \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science
+12699, pages 625--635. Springer, 2021. doi:10.1007/978-3-030-79876-5\_37.
+\bibitem{Mathlib} The mathlib Community. The Lean mathematical library. In
+\emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified
+Programs and Proofs (CPP 2020)}, pages 367--381. ACM, 2020.
+doi:10.1145/3372885.3373824.
+\end{thebibliography}
+}
+\end{document}
