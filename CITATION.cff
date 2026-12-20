@@ -1,12 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below (and Zhao, arXiv:2612.20956, for the 21/22 value)."
 title: "A readable proof of the 21/22 maximin share guarantee for three agents, formalised end to end in Lean 4"
-version: "1.0.0"
-date-released: "2026-12-19"
+version: "1.0.1"
+# date-released: set on the day of the release (YYYY-MM-DD)
+doi: "10.5281/zenodo.25403145"
 license: "Apache-2.0"
 type: software
 repository-code: "https://github.com/AkiraOkayama/mms3-21-22"
-abstract: "Lean 4 + Mathlib formalisation, with a short note, of a readable proof that every three-agent instance with additive valuations over indivisible goods has a 21/22-MMS allocation. The value 21/22 is due to LoopGT (Zhao, arXiv:2612.20956). Every step, including one finite numerical lemma, is proved by hand, and the Lean formalisation follows the hand proofs. Status: AI cross-reviewed (two independent reviews), not yet human-checked. The note also shows that the argument stops exactly at 21/22. No new bound is claimed."
+abstract: "Lean 4 + Mathlib formalisation, with a short note, of a readable proof that every three-agent instance with non-negative additive valuations over indivisible goods has a 21/22-MMS allocation. The value 21/22 is due to LoopGT (Zhao, arXiv:2612.20956). Every step, including one finite numerical lemma, has a written proof that can be checked by hand, and the Lean formalisation follows the written proofs. Status: proofs machine-checked in Lean; neither the written proof nor the Lean statements have yet been checked by a human. The note also shows that the argument stops exactly at 21/22. No new bound is claimed."
 authors:
   - family-names: "Okayama"
     given-names: "Akira"

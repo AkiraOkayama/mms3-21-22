@@ -46,27 +46,26 @@
 \title{A readable proof of the $21/22$ maximin share guarantee\\ for three agents\\
 \large (a sequel to the hand-verifiable $11/12$ proof), formalised end to end in Lean}
 \author{Akira Okayama\\University of Tokyo}
-\date{Draft, December 2026}
+\date{Version 1.0.1, December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Three agents with additive valuations over indivisible goods always admit an
-allocation that gives every agent at least $21/22$ of her maximin share (MMS). This
-value was first obtained by Zhao's LoopGT~\cite{LoopGT}, whose Lean development proves
-it (and later $24/25$) with case trees found by computer search. We give a short proof
-of the $21/22$ guarantee that a reader can follow: a cut rule, a gap lemma, an
-inclusion--exclusion step that selects a pair of agents, and an exchange of the two
-owners of that pair. One step is a finite numerical lemma (Lemma~\ref{lem:num}: linear
-inequalities in eleven real variables with 42 two-way alternatives), which we prove by a
-short case analysis. Every step is proved by hand, and the whole argument, from arbitrary
-instances to the guarantee, is formalised in Lean~4 with Mathlib; the formalisation
-follows the hand proofs, including that of the numerical lemma. We also show that the argument stops exactly at
-$21/22$: once the pair is selected, it uses only the partitions of two agents and the
-total value of the third, and a nine-cell example satisfies all its hypotheses at every
-threshold above $21$. We claim no new bound. This note continues our hand-verifiable
-proof of the Feige--Norkin $11/12$ bound~\cite{Okayama1112}.
+For three agents with non-negative additive valuations over a finite set of indivisible
+goods, there is always an allocation that gives every agent at least $21/22$ of her maximin
+share (MMS). Zhao's LoopGT~\cite{LoopGT}, an automated research framework, was the first to
+obtain this guarantee. Its Lean proof rests on a case tree found by computer search. LoopGT
+later reached $24/25$ in the same way. We give a short proof of the $21/22$ guarantee
+without computer-found case analysis. Every step, including one finite numerical lemma, has
+a written proof that can be checked by hand. The proof was developed with AI assistance. Its
+key step selects two agents whose distinguished bundles (the bundle of each agent's
+partition that both other agents accept) overlap so much that the third agent rejects the
+part of one outside the other. The formalisation in Lean~4 with Mathlib follows the written
+proof. An explicit example shows that the facts used after this step remain consistent above
+$21/22$, so the argument stops exactly there. We claim no new bound. Neither the written
+proof nor the Lean statements have yet been checked by a human. This note continues our
+hand-verifiable proof of the Feige--Norkin $11/12$ guarantee~\cite{Okayama1112}.
 \end{abstract}
 
 %======================================================================
@@ -87,22 +86,29 @@ v_k(A_k)\ \ge\ \tfrac{21}{22}\,\MMS_k\qquad\text{for } k=0,1,2 .
 \]
 \end{theorem}
 
-\paragraph{Credit.} Theorem~\ref{thm:main} is not new. LoopGT~\cite[§3.2]{LoopGT}
-reports that its first solution reduced the shortfall $1-\rho$ from $1/12$ to $1/22$,
+\paragraph{Credit.} Theorem~\ref{thm:main} is not new. Zhao's LoopGT~\cite[§3.2]{LoopGT},
+an automated research framework, reports that its first solution reduced the shortfall $1-\rho$ from $1/12$ to $1/22$,
 and a later one to $1/25$; the paper states and proves the $24/25$ guarantee, which
 implies Theorem~\ref{thm:main}. The $21/22$ statement and its proof are in the LoopGT
 Lean development (\texttt{MmsThreeAgentsGoodsUpper1Over22}, theorem
 \texttt{hasMMSAllocation}~\cite{LoopGTcode}); its central step is a case tree with $50$
 leaves, found by computer search and checked by the Lean kernel. Before LoopGT, the best
-guarantee was $11/12$ by Feige and Norkin~\cite{FN}, also computer-assisted. In the
+guarantee was $11/12$ by Feige and Norkin~\cite{FN}, also computer-assisted. LoopGT's Lean
+proof of $24/25$ likewise rests on case trees found by computer search (same commit as~\cite{LoopGTcode}, directory
+\nolinkurl{MmsThreeAgentsGoodsUpper1Over25/}). In the
 other direction, no guarantee above $39/40$ is possible~\cite{FST}.
 
 \paragraph{What this note adds.} A proof of Theorem~\ref{thm:main} in which every step,
-including one finite numerical lemma, is short and readable by hand, and a formalisation
-of the whole argument in Lean that follows this proof (Section~\ref{sec:lean}). As far as
+including one finite numerical lemma, has a short written proof that can be checked by hand, and a formalisation
+of the whole argument in Lean~4 with Mathlib that follows this proof (Section~\ref{sec:lean}). As far as
 we know, it is the first proof of a three-agent MMS guarantee above $11/12$ without
 computer-found case analysis (Section~\ref{sec:related}). The proof also explains where
-the number $22$ comes from (Section~\ref{sec:tight}).
+the number $22$ comes from: an explicit example shows that the facts used after the pair of
+agents is selected (step~3 below) remain consistent above $21/22$ (Section~\ref{sec:tight}).
+The note continues our hand-verifiable proof of the Feige--Norkin $11/12$
+bound~\cite{Okayama1112} and reuses its definitions. The proof was developed with AI
+assistance; neither the written proof nor the Lean statements have yet been checked by a
+human (Status and use of AI).
 
 \paragraph{Overview.} After normalisation (Section~\ref{sec:norm}), suppose the agents
 are \emph{stuck}: no allocation gives everyone her threshold $q$, while each agent has a
@@ -1117,8 +1123,8 @@ not verified its claim, and nothing here depends on it.
 As far as we know (we searched arXiv, Zenodo and the web with general terms, and read
 the works cited here), this note gives the first proof of a three-agent MMS guarantee
 above $11/12$ without computer-found case analysis: every step, including
-Lemma~\ref{lem:num}, is proved by hand above, and the Lean development follows these
-proofs. (The kernel computation in \texttt{Tight.lean} concerns only the sharpness
+Lemma~\ref{lem:num}, has a written proof above that can be checked by hand, and the Lean
+development follows these proofs. (The kernel computation in \texttt{Tight.lean} concerns only the sharpness
 example of Section~\ref{sec:tight}, not the guarantee.) We claim no new bound.
 
 \section*{Status and use of AI}
@@ -1128,8 +1134,8 @@ Lemma~\ref{lem:num} grew out of an AI review of an earlier draft, in which that 
 proved only by a computer-found case tree; it was checked step by step in exact
 arithmetic and then formalised. The note was cross-reviewed by two independent AI
 systems. Remark~\ref{rem:third} and the exact values in
-Proposition~\ref{prop:tight}(c),(d) are not formalised. The statements have not yet
-been checked by a human.
+Proposition~\ref{prop:tight}(c),(d) are not formalised. Neither the written proof in this
+note nor the Lean statements have yet been checked by a human.
 
 {\raggedright
 \begin{thebibliography}{99}

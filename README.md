@@ -16,8 +16,9 @@ reduced the shortfall to 1/22 and a later one to 1/25, and its Lean development 
 
 The proof in the note (`paper/mms3-21-22.tex`) consists of a cut rule, a gap lemma, an
 inclusion–exclusion step that selects a pair of agents (a "G pair"), and an exchange of the
-two owners of that pair. Every step is proved by hand in the note, including one finite
-numerical lemma (Lemma 3), and the Lean development follows these proofs: Lemma 3 is
+two owners of that pair. Every step, including one finite numerical lemma (Lemma 3), has a
+written proof in the note that can be checked by hand, and the Lean development follows these
+proofs: Lemma 3 is
 formalised by the same case analysis (`lemma3_core`), every leaf closed by `linarith`. As
 far as we know, this is the first proof of a three-agent MMS guarantee above 11/12 without
 computer-found case analysis. The note also shows that the argument stops exactly at 21/22
@@ -72,14 +73,14 @@ Definitions used by the statements (in `FairDivision/Alpha3/Basic.lean`,
 
 ### Status
 
-**AI cross-reviewed (two independent reviews), not yet human-checked.**
+**Proofs machine-checked in Lean; AI cross-reviewed (two independent reviews); neither the written proof nor the Lean statements have yet been checked by a human.**
 
 - The proofs are machine-checked in Lean 4 (see Axioms below).
 - The note was reviewed by two independent AI systems; their points were applied. The hand
   proof of Lemma 3 grew out of one of these reviews and was checked step by step in exact
   arithmetic before it was formalised.
-- **The statements have not yet been reviewed by a human.** Until they are, they should
-  be read as AI-written.
+- **Neither the written proof in the note nor the Lean statements have yet been checked by
+  a human.** Until they are, they should be read as AI-written.
 - AI assistance was used in the discovery of the proof, in writing it, in the
   formalisation and in drafting the note.
 
@@ -130,14 +131,23 @@ repository (`Tight.lean` uses `decide +kernel`, which is checked by the kernel).
 The Lean files were extracted from a larger private development; `MANIFEST.json`
 records the source commit.
 
+## Changelog
+
+- v1.0.1: wording of abstract and status; mathematics and Lean unchanged. ("Every step is
+  proved by hand" became "every step has a written proof that can be checked by hand"; the
+  status now says that neither the written proof nor the Lean statements have yet been
+  checked by a human.)
+- v1.0.0 (2026-12-19): first release.
+
 ## Citation
 
 If you use this code, please cite LoopGT (arXiv:2612.20956) for the 21/22 value and this
 software release:
 
 - Akira Okayama, *A readable proof of the 21/22 maximin share guarantee for three agents,
-  formalised end to end in Lean 4*, version 1.0.0, 2026. Software.
-  https://github.com/AkiraOkayama/mms3-21-22. The DOI is assigned by Zenodo on release.
+  formalised end to end in Lean 4*, version 1.0.1, 2026. Software.
+  https://github.com/AkiraOkayama/mms3-21-22. doi:10.5281/zenodo.25403145 (all versions;
+  each version also has its own DOI, v1.0.0: doi:10.5281/zenodo.25403146).
 
 See `CITATION.cff` for machine-readable metadata.
 
